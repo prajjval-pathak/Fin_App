@@ -1,16 +1,16 @@
+# Backend API Docker build
+# Context: /api/BackEnd API (the folder containing the .sln)
+
 FROM mcr.microsoft.com/dotnet/sdk:6.0 AS build
-WORKDIR /app
-
-# Copy csproj and restore dependencies
-COPY *.csproj ./
+WORKDIR /src
+COPY . .
+WORKDIR "/src/BackEnd API"
 RUN dotnet restore
+RUN dotnet publish -c Release -o /app/publish
 
-# Copy the rest of the application and build it
-COPY . ./
-RUN dotnet publish -c Release -o out
-
-# Stage 2: Run
-FROM mcr.microsoft.com/dotnet/aspnet:6.0
+FROM mcr.microsoft.com/dotnet/aspnet:6.0 AS runtime
 WORKDIR /app
-COPY --from=build /app/out .
+ENV ASPNETCORE_URLS=http://+:80
+EXPOSE 80
+COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "BackEnd API.dll"]

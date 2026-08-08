@@ -1,9 +1,10 @@
 import axios, { InternalAxiosRequestConfig } from "axios";
 import { handleError } from "../ErrorHandler/ErrorHandler";
 import { PortfolioGet } from "../CompanyTypes";
+import { serverUrl } from "../api";
 
 const PortfolioApi = axios.create({
-  baseURL: "https://finapp.somee.com",
+  baseURL: serverUrl,
 });
 PortfolioApi.interceptors.request.use((ct: InternalAxiosRequestConfig) => {
   const token = localStorage.getItem("token");

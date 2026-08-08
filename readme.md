@@ -84,6 +84,57 @@ To get a local copy up and running, follow these steps.
   npm start
   ```
 
+## Docker Setup (Recommended)
+
+The whole stack (SQL Server + Backend API + Frontend) can run in Docker with a single command. This avoids needing SQL Server installed locally and mirrors a containerized deployment.
+
+### Prerequisites
+
+- Docker Desktop (or OrbStack) installed and running
+
+### Run the full stack
+
+From the repository root:
+
+```sh
+docker compose up -d          # first run pulls images + builds
+```
+
+Servers:
+- Frontend: http://localhost:3000
+- Backend API + Swagger: http://localhost:8080
+- SQL Server: localhost:1433
+
+### Rebuild after code changes
+
+```sh
+docker compose up -d --build
+```
+
+### Useful commands
+
+```sh
+docker compose ps                 # container status
+docker compose logs backend       # backend logs
+docker compose logs frontend      # frontend logs
+docker compose down               # stop containers (keeps database data)
+docker compose down -v            # stop + wipe database volume (fresh DB next run)
+```
+
+### Local development (no Docker for the app)
+
+You can still run the backend/frontend natively and reuse the containerized database:
+
+```sh
+docker compose up -d mssql        # only start SQL Server
+cd "api/BackEnd API/BackEnd API"
+ASPNETCORE_ENVIRONMENT=Development dotnet run   # backend on https://localhost:44396
+cd frontend && npm start          # frontend on http://localhost:3000
+```
+
+> For the first run, apply EF migrations to the container database:
+> `dotnet ef database update` with `ASPNETCORE_ENVIRONMENT=Development` set.
+
 ## Available Scripts
 
 In the frontend project directory, you can run:

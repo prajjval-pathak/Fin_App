@@ -6,6 +6,7 @@ using BackEnd_API.Services;
 using AspNetCoreRateLimit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -86,8 +87,6 @@ builder.Services.AddScoped<IStockRepository, StockRepository>();
 builder.Services.AddScoped<ICommentRepsitory, CommentRepository>();
 builder.Services.AddScoped<ITokenServices, TokenService>();
 builder.Services.AddScoped<IPortfolioRepository, PortfolioRepository>();
-builder.Services.AddScoped<IFMPService, FMPService>();
-builder.Services.AddHttpClient<IFMPService, FMPService>();
 builder.Services.AddScoped<IGeminiService, GeminiService>();
 builder.Services.AddHttpClient<IGeminiService, GeminiService>();
 
@@ -96,6 +95,20 @@ builder.Services.AddMemoryCache();
 builder.Services.Configure<IpRateLimitOptions>(builder.Configuration.GetSection("IpRateLimiting"));
 builder.Services.AddInMemoryRateLimiting();
 builder.Services.AddSingleton<IRateLimitConfiguration, RateLimitConfiguration>();
+
+// FMP caching: register the real (uncached) FMPService as a typed HttpClient...
+builder.Services.AddHttpClient<FMPService>();
+
+// ...then bind IFMPService to a decorator that wraps FMPService with IMemoryCache.
+// StockController / FMPController still ask for IFMPService and never know caching exists.
+builder.Services.AddScoped<IFMPService>(sp =>
+{
+    var inner = sp.GetRequiredService<FMPService>();
+    return new CachedFMPService(
+        inner,
+        sp.GetRequiredService<IMemoryCache>(),
+        sp.GetRequiredService<ILogger<CachedFMPService>>());
+});
 
 var app = builder.Build();
 
