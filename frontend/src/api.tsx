@@ -11,11 +11,18 @@ import {
 } from "./CompanyTypes";
 import { handleError } from "./ErrorHandler/ErrorHandler";
 
+export const apiUrl =
+  process.env.REACT_APP_API_URL ||
+  (process.env.NODE_ENV === "production"
+    ? "https://finapp.somee.com/api/"
+    : "https://localhost:44396/api/");
+
+export const serverUrl = apiUrl.endsWith("/api/")
+  ? apiUrl.slice(0, -5)
+  : apiUrl;
+
 export const apiClient = axios.create({
-  baseURL:
-    process.env.NODE_ENV === "production"
-      ? "https://finapp.somee.com/api/"
-      : "https://localhost:44396/api/",
+  baseURL: apiUrl,
 });
 apiClient.interceptors.request.use((ct: InternalAxiosRequestConfig) => {
   const token = localStorage.getItem("token");

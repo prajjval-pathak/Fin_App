@@ -3,6 +3,7 @@ using BackEnd_API.Interfaces;
 using BackEnd_API.Mapper;
 using BackEnd_API.Models;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace BackEnd_API.Services
 {
@@ -10,6 +11,9 @@ namespace BackEnd_API.Services
     {
         private readonly HttpClient _httpClient;
         private readonly IConfiguration _configuration;
+        private string BaseUrl =>
+            _configuration["FMP_Base"]?.TrimEnd('/') ?? "https://financialmodelingprep.com/stable";
+
         public FMPService(HttpClient httpClient, IConfiguration configuration)
         {
             _httpClient = httpClient;
@@ -20,7 +24,7 @@ namespace BackEnd_API.Services
             try
             {
 
-                var result = await _httpClient.GetAsync($"https://financialmodelingprep.com/stable/profile?symbol={symbol}&apikey={_configuration["FMP_key"]}");
+                var result = await _httpClient.GetAsync($"{BaseUrl}/profile?symbol={symbol}&apikey={_configuration["FMP_key"]}");
                 Console.WriteLine(result);
                 if (result.IsSuccessStatusCode)
                 {
@@ -50,10 +54,11 @@ namespace BackEnd_API.Services
         {
             try
             {
-                var result = await _httpClient.GetAsync($"https://financialmodelingprep.com/stable/search-name?query={query}&apikey={_configuration["FMP_key"]}");
+                var result = await _httpClient.GetAsync($"{BaseUrl}/search-name?query={query}&apikey={_configuration["FMP_key"]}");
                 if (result.IsSuccessStatusCode)
                 {
-                    return await result.Content.ReadAsStringAsync();
+                    var content = await result.Content.ReadAsStringAsync();
+                    return MapSearchResponse(content);
                 }
                 return "[]";
             }
@@ -68,7 +73,7 @@ namespace BackEnd_API.Services
         {
             try
             {
-                var result = await _httpClient.GetAsync($"https://financialmodelingprep.com/stable/profile?symbol={symbol}&apikey={_configuration["FMP_key"]}");
+                var result = await _httpClient.GetAsync($"{BaseUrl}/profile?symbol={symbol}&apikey={_configuration["FMP_key"]}");
                 if (result.IsSuccessStatusCode)
                 {
                     return await result.Content.ReadAsStringAsync();
@@ -86,7 +91,7 @@ namespace BackEnd_API.Services
         {
             try
             {
-                var result = await _httpClient.GetAsync($"https://financialmodelingprep.com/stable/key-metrics-ttm?symbol={symbol}&apikey={_configuration["FMP_key"]}");
+                var result = await _httpClient.GetAsync($"{BaseUrl}/key-metrics-ttm?symbol={symbol}&apikey={_configuration["FMP_key"]}");
                 if (result.IsSuccessStatusCode)
                 {
                     return await result.Content.ReadAsStringAsync();
@@ -104,7 +109,7 @@ namespace BackEnd_API.Services
         {
             try
             {
-                var result = await _httpClient.GetAsync($"https://financialmodelingprep.com/stable/income-statement?symbol={symbol}&apikey={_configuration["FMP_key"]}");
+                var result = await _httpClient.GetAsync($"{BaseUrl}/income-statement?symbol={symbol}&apikey={_configuration["FMP_key"]}");
                 if (result.IsSuccessStatusCode)
                 {
                     return await result.Content.ReadAsStringAsync();
@@ -122,7 +127,7 @@ namespace BackEnd_API.Services
         {
             try
             {
-                var result = await _httpClient.GetAsync($"https://financialmodelingprep.com/stable/balance-sheet-statement?symbol={symbol}&apikey={_configuration["FMP_key"]}");
+                var result = await _httpClient.GetAsync($"{BaseUrl}/balance-sheet-statement?symbol={symbol}&apikey={_configuration["FMP_key"]}");
                 if (result.IsSuccessStatusCode)
                 {
                     return await result.Content.ReadAsStringAsync();
@@ -140,7 +145,7 @@ namespace BackEnd_API.Services
         {
             try
             {
-                var result = await _httpClient.GetAsync($"https://financialmodelingprep.com/stable/cash-flow-statement?symbol={symbol}&apikey={_configuration["FMP_key"]}");
+                var result = await _httpClient.GetAsync($"{BaseUrl}/cash-flow-statement?symbol={symbol}&apikey={_configuration["FMP_key"]}");
                 if (result.IsSuccessStatusCode)
                 {
                     return await result.Content.ReadAsStringAsync();
@@ -150,6 +155,29 @@ namespace BackEnd_API.Services
             catch (Exception ex)
             {
                 Console.WriteLine($"Exception in GetCashFlowStatementAsync: {ex}");
+                return "[]";
+            }
+        }
+
+        // New FMP stable API returns { symbol, name, currency, exchange, exchangeFullName }.
+        // The frontend expects the legacy keys { exchangeShortName, stockExchange }.
+        private static string MapSearchResponse(string content)
+        {
+            try
+            {
+                var array = JArray.Parse(content);
+                foreach (var item in array)
+                {
+                    var exchange = item["exchange"]?.ToString() ?? "";
+                    var exchangeFullName = item["exchangeFullName"]?.ToString() ?? "";
+                    item["exchangeShortName"] = exchange;
+                    item["stockExchange"] = exchangeFullName;
+                }
+                return array.ToString(Formatting.None);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Exception in MapSearchResponse: {ex}");
                 return "[]";
             }
         }

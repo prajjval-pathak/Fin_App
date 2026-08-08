@@ -2,9 +2,10 @@ import axios, { InternalAxiosRequestConfig } from "axios";
 import { CommentsSchema } from "../Components/StockCommentForm/StockCommentForm";
 import { handleError } from "../ErrorHandler/ErrorHandler";
 import { CommentGet } from "../Components/CommentList/CommentList";
+import { serverUrl } from "../api";
 
 const CommentApi = axios.create({
-  baseURL: "https://finapp.somee.com/",
+  baseURL: serverUrl,
 });
 CommentApi.interceptors.request.use((ct: InternalAxiosRequestConfig) => {
   const token = localStorage.getItem("token");

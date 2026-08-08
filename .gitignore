@@ -3,6 +3,7 @@
 ################################################################################
 
 /api/BackEnd API/BackEnd API/appsettings.json
+.env
 /api/BackEnd API/BackEnd API/appsettings.Development.json
 /.vs/slnx.sqlite
 /.vs/VSWorkspaceState.json

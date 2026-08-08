@@ -1,0 +1,44 @@
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: finapp-mssql
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?'MSSQL_SA_PASSWORD not set in .env'}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./api/BackEnd API
+      dockerfile: Dockerfile
+    container_name: finapp-backend
+    environment:
+      Urls: "http://+:80"
+      ConnectionStrings__DefaultConnection: "Server=mssql,1433;Database=FinApp;User Id=sa;Password=${MSSQL_SA_PASSWORD:?'MSSQL_SA_PASSWORD not set in .env'};TrustServerCertificate=True"
+      JWT__Issuer: "http://localhost:8080"
+      JWT__Audience: "http://localhost:8080"
+      FMP_key: "${FMP_KEY:-}"
+    ports:
+      - "8080:80"
+    depends_on:
+      - mssql
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        REACT_APP_API_URL: "http://localhost:8080/api/"
+    container_name: finapp-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  mssql-data:
